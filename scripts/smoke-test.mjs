@@ -260,6 +260,38 @@ try {
     vertices: {},
   }, opacityDefaults).opacity, 0.7, "Wall opacity should remain the fallback for facet opacity.");
 
+  const hiddenDefaults = {
+    alcove: { ...initialDefaultStyles.alcove, fillOpacity: 0 },
+    facet: { ...initialDefaultStyles.facet, weight: 0, color: "#112233" },
+    vertex: { ...initialDefaultStyles.vertex, size: 0, color: "#445566" },
+  };
+  const hiddenTikz = buildTikz(diagram, { alcoves: {}, facetOverrides: {}, wallDefaults: {}, vertices: {} }, undefined, hiddenDefaults);
+  assert.doesNotMatch(hiddenTikz, /\\draw|\\fill|\\definecolor/, "Hidden zero-weight facets and zero-size vertices should be omitted from TikZ.");
+
+  const zeroOpacityDefaults = {
+    alcove: { ...initialDefaultStyles.alcove, fillOpacity: 0 },
+    facet: { ...initialDefaultStyles.facet, colorOpacity: 0 },
+    vertex: { ...initialDefaultStyles.vertex, colorOpacity: 0 },
+  };
+  const zeroOpacityTikz = buildTikz(diagram, { alcoves: {}, facetOverrides: {}, wallDefaults: {}, vertices: {} }, undefined, zeroOpacityDefaults);
+  assert.doesNotMatch(zeroOpacityTikz, /\\draw|\\fill|\\definecolor/, "Zero-opacity facets and vertices should be omitted from TikZ.");
+
+  const originVertex = diagram.vertices.find((vertex) => vertex.id === "v:A2:0:0");
+  assert.ok(originVertex, "Origin vertex should exist.");
+  const grazingRegion = { x: 2, y: -20, width: 40, height: 40 };
+  const grazingTikz = buildTikz(diagram, {
+    alcoves: {},
+    facetOverrides: {},
+    wallDefaults: {},
+    vertices: { [originVertex.id]: { color: "#abc", size: 4 } },
+  }, grazingRegion, {
+    alcove: { ...initialDefaultStyles.alcove, fillOpacity: 0 },
+    facet: { ...initialDefaultStyles.facet, weight: 0 },
+    vertex: { ...initialDefaultStyles.vertex, size: 0 },
+  });
+  assert.match(grazingTikz, /\\definecolor\{wc0\}\{HTML\}\{AABBCC\}/, "3-digit hex colors should expand to 6-digit HTML hex for xcolor.");
+  assert.match(grazingTikz, /\\fill\[wc0, opacity=1\.00\] \(0\.000,0\.000\) circle/, "Vertices overlapping the export region by their radius should be retained for TikZ clipping.");
+
   console.log("Smoke tests passed.");
 } finally {
   await rm(tempDir, { recursive: true, force: true });
